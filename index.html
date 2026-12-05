@@ -1841,10 +1841,16 @@
       window.addEventListener("beforeprint", resizeAll);
 
       // ============================================================
-      //  PDF identico alla pagina web: 1 sezione .pdf-page = 1 pagina A4
+      //  PDF della pagina: 1 sezione .pdf-page = 1 pagina del PDF
+      //  Stesso layout su qualsiasi dispositivo, immagini JPEG leggere
       // ============================================================
-      // margine sotto il limite di invia-pdf.js (5.5 MB base64)
-      const MAX_PDF_BASE64 = 5 * 1024 * 1024;
+      const PAGE_W = 794;                  // larghezza della pagina in px CSS (A4 a 96 dpi)
+      const RENDER_WINDOW_W = 1280;        // finestra "virtuale": su telefono non scatta il layout mobile
+      const MAX_PDF_BASE64 = 4.5 * 1024 * 1024; // sotto il limite della function (5 MB) e di Netlify (~6 MB)
+      // Tentativi dal più nitido al più leggero: [scala di rendering, qualità JPEG].
+      // Si passa al successivo solo se il PDF supera il limite.
+      const ATTEMPTS = [[1.5, 0.6], [1.25, 0.5], [1, 0.45], [1, 0.35]];
+      const PX_TO_PT = 72 / 96;
 
       function waitForImages(root) {
         const imgs = Array.from(root.querySelectorAll("img"));
@@ -1856,49 +1862,67 @@
                 })));
       }
 
-      async function capturePage(page, quality) {
+      async function capturePage(page, scale) {
         await waitForImages(page);
         resizeAll();
-        // lascia settle il layout dopo aver mostrato la pagina
+        // lascia assestare il layout dopo aver mostrato la pagina
         await new Promise((r) => setTimeout(r, 80));
-        const canvas = await html2canvas(page, {
-          scale: 2,
+        return html2canvas(page, {
+          scale,
           backgroundColor: "#f6f1e3",
           useCORS: true,
           logging: false,
+          // la pagina viene impaginata come su desktop anche se lo schermo è stretto
+          windowWidth: RENDER_WINDOW_W,
           onclone(doc) {
             doc.querySelectorAll(".pager-nav").forEach((el) => { el.style.display = "none"; });
             doc.querySelectorAll(".pdf-page").forEach((el) => { el.style.boxShadow = "none"; });
           }
         });
-        return canvas.toDataURL("image/jpeg", quality);
       }
 
-      async function generateQuestionarioPdf(quality) {
+      // Ogni pagina viene catturata, convertita in JPEG e subito liberata dalla memoria
+      // (su iPhone/Android tenere tutti i canvas insieme può far crashare il browser).
+      async function generateQuestionarioPdf(scale, quality, onProgress) {
         const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
-        const pw = pdf.internal.pageSize.getWidth();   // 595.28 pt
-        const ph = pdf.internal.pageSize.getHeight();  // 841.89 pt
         const prevPage = current;
-        for (let i = 0; i < pages.length; i++) {
-          showPage(i, false); // html2canvas non cattura elementi display:none
-          const img = await capturePage(pages[i], quality);
-          if (i > 0) pdf.addPage();
-          pdf.addImage(img, "JPEG", 0, 0, pw, ph);
+        let pdf = null;
+        try {
+          for (let i = 0; i < pages.length; i++) {
+            if (onProgress) onProgress(i + 1, pages.length);
+            showPage(i, false); // html2canvas non cattura elementi display:none
+            const canvas = await capturePage(pages[i], scale);
+            if (!canvas.width || !canvas.height) throw new Error("pagina " + (i + 1) + " vuota");
+
+            // pagina PDF con le stesse proporzioni dell'immagine: nessuna deformazione
+            const w = PAGE_W * PX_TO_PT;
+            const h = (canvas.height / canvas.width) * w;
+            const orientation = h >= w ? "p" : "l";
+            const jpeg = canvas.toDataURL("image/jpeg", quality);
+            canvas.width = 0;
+            canvas.height = 0;
+
+            if (!pdf) {
+              pdf = new jsPDF({ unit: "pt", format: [w, h], orientation, compress: true });
+            } else {
+              pdf.addPage([w, h], orientation);
+            }
+            pdf.addImage(jpeg, "JPEG", 0, 0, w, h, undefined, "FAST");
+          }
+        } finally {
+          showPage(prevPage, false);
         }
-        showPage(prevPage, false);
         return pdf;
       }
 
-      // rigenera abbassando la qualità se il base64 supera il limite
-      async function generatePdfBase64() {
-        let quality = 0.92;
-        for (;;) {
-          const pdf = await generateQuestionarioPdf(quality);
+      // rigenera con scala/qualità più basse solo se il base64 supera il limite
+      async function generatePdfBase64(onProgress) {
+        for (const [scale, quality] of ATTEMPTS) {
+          const pdf = await generateQuestionarioPdf(scale, quality, onProgress);
           const base64 = pdf.output("datauristring").split(",")[1];
-          if (base64.length <= MAX_PDF_BASE64 || quality <= 0.6) return base64;
-          quality -= 0.1;
+          if (base64 && base64.length <= MAX_PDF_BASE64) return base64;
         }
+        throw new Error("il PDF è troppo grande");
       }
 
       // ===== Tasto "Scarica PDF": stesso identico PDF inviato via email =====
@@ -1907,13 +1931,15 @@
           if (!pdfLibsReady) { window.print(); return; }
           const oldLabel = printBtn.textContent;
           printBtn.disabled = true;
-          printBtn.textContent = "Creazione del PDF…";
           try {
-            const pdf = await generateQuestionarioPdf(0.95);
+            const [scale, quality] = ATTEMPTS[0];
+            const pdf = await generateQuestionarioPdf(scale, quality, (i, n) => {
+              printBtn.textContent = "Creazione del PDF… " + i + "/" + n;
+            });
             pdf.save("questionario.pdf");
           } catch (err) {
             console.error("Errore generazione PDF:", err);
-            window.print(); // fallback
+            window.print(); // fallback solo per il download
           } finally {
             printBtn.disabled = false;
             printBtn.textContent = oldLabel;
@@ -1921,38 +1947,62 @@
         });
       }
 
-      // ===== Invio form: allega il PDF della pagina e lo manda alla function =====
-      if (form && pdfLibsReady) {
+      // ===== Risposte del form in un oggetto (senza PDF e senza i disegni in PNG) =====
+      function collectAnswers() {
+        const skip = new Set(["pdf_base64"]);
+        form.querySelectorAll("canvas[data-hidden-input]").forEach((c) => {
+          const el = document.getElementById(c.getAttribute("data-hidden-input"));
+          if (el && el.name) skip.add(el.name); // i disegni sono già dentro il PDF
+        });
+        const data = {};
+        new FormData(form).forEach((value, key) => {
+          if (key.charAt(0) === "_" || skip.has(key)) return;
+          if (Object.prototype.hasOwnProperty.call(data, key)) {
+            if (!Array.isArray(data[key])) data[key] = [data[key]];
+            data[key].push(value);
+          } else {
+            data[key] = value;
+          }
+        });
+        return data;
+      }
+
+      // ===== Invio form: genera il PDF della pagina e lo manda alla function (JSON) =====
+      // Nessun PDF di riserva: se il PDF non si può creare o inviare, si mostra un errore.
+      if (form) {
         form.addEventListener("submit", async (e) => {
           e.preventDefault();
           const btn = form.querySelector('button[type="submit"]');
           const oldLabel = btn ? btn.textContent : "";
-          if (btn) { btn.disabled = true; btn.textContent = "Invio in corso…"; }
+          const setLabel = (t) => { if (btn) btn.textContent = t; };
+          if (btn) btn.disabled = true;
           try {
-            const pdfInput = document.getElementById("pdf-base64");
-            if (pdfInput) {
-              try {
-                pdfInput.value = await generatePdfBase64();
-              } catch (pdfErr) {
-                // Se il browser non riesce a creare il PDF della pagina, l'invio continua:
-                // la function allega un PDF di riserva con le risposte in forma di testo.
-                console.warn("PDF della pagina non generato, uso il PDF di riserva:", pdfErr);
-                pdfInput.value = "";
-                showPage(pages.length - 1, false);
-              }
+            if (!pdfLibsReady) {
+              throw new Error("le librerie per creare il PDF non si sono caricate. Controlla la connessione e ricarica la pagina.");
             }
-            // i disegni sono già dentro il PDF: i dataURL dei canvas non servono più
-            form.querySelectorAll("canvas[data-hidden-input]").forEach((c) => {
-              const el = document.getElementById(c.getAttribute("data-hidden-input"));
-              if (el) el.value = "";
-            });
+
+            let pdfBase64;
+            try {
+              pdfBase64 = await generatePdfBase64((i, n) => setLabel("Creo il PDF… " + i + "/" + n));
+            } catch (pdfErr) {
+              console.error("Errore generazione PDF:", pdfErr);
+              throw new Error("non sono riuscito a creare il PDF su questo dispositivo (" +
+                      (pdfErr && pdfErr.message ? pdfErr.message : pdfErr) +
+                      "). Le risposte non sono state inviate.");
+            }
+
+            setLabel("Invio in corso…");
+            const payload = collectAnswers();
+            payload.pdf_base64 = pdfBase64;
+
             const res = await fetch(form.action, {
               method: "POST",
-              headers: { "Accept": "application/json" },
-              body: new URLSearchParams(new FormData(form))
+              headers: { "Content-Type": "application/json", "Accept": "application/json" },
+              body: JSON.stringify(payload)
             });
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.ok) throw new Error(data.message || ("Errore " + res.status));
+
             const center = document.querySelector("#chiusura-finale .final-center");
             if (center) {
               center.innerHTML =
