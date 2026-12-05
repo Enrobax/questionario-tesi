@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Questionario — LA TUA OPINIONE </title>
+  <style>
+    :root {
+      --paper: #f6f1e3;
+      --paper-bg: #e7e0cf;
+      --ink: #726a50;
+      --ink-dark: #5e5741;
+      --line: #8c846e;
+      --line-soft: #a49b84;
+      --blob-peach: #d4b499;
+      --blob-sage: #9ca792;
+      --shadow: rgba(81, 70, 48, 0.14);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px 12px;
+      background-color: var(--paper-bg);
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16.5px;
+      line-height: 1.55;
+    }
+
+    .pdf-page {
+      position: relative;
+      max-width: 794px;
+      min-height: 1123px;
+      margin: 0 auto 32px auto;
+      padding: 54px clamp(26px, 6vw, 68px) 44px;
+      background-color: var(--paper);
+      box-shadow: 0 10px 32px var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .pdf-page::before,
+    .pdf-page::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .pdf-page::before {
+      top: -65px;
+      left: -65px;
+      width: 280px;
+      height: 280px;
+      background:
+              radial-gradient(ellipse 55% 48% at 48% 36%, rgba(145, 158, 134, 0.42) 0%, rgba(145, 158, 134, 0.35) 68%, transparent 70%),
+              radial-gradient(ellipse 46% 56% at 32% 62%, rgba(212, 179, 151, 0.48) 0%, rgba(212, 179, 151, 0.4) 68%, transparent 70%);
+      border-bottom: 1.5px solid rgba(164, 137, 94, 0.55);
+      border-right: 1.5px solid rgba(164, 137, 94, 0.55);
+      border-radius: 38% 62% 54% 46% / 44% 38% 62% 56%;
+    }
+
+    .pdf-page::after {
+      bottom: -75px;
+      right: -75px;
+      width: 290px;
+      height: 290px;
+      background:
+              radial-gradient(ellipse 52% 48% at 62% 64%, rgba(145, 158, 134, 0.44) 0%, rgba(145, 158, 134, 0.36) 68%, transparent 70%),
+              radial-gradient(ellipse 48% 54% at 42% 45%, rgba(212, 179, 151, 0.46) 0%, rgba(212, 179, 151, 0.38) 68%, transparent 70%);
+      border-top: 1.5px solid rgba(164, 137, 94, 0.55);
+      border-left: 1.5px solid rgba(164, 137, 94, 0.55);
+      border-radius: 58% 42% 48% 52% / 52% 58% 42% 48%;
+    }
+
+    .page-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    .doc-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .doc-title {
+      margin: 0;
+      font-size: clamp(32px, 5.2vw, 46px);
+      font-weight: 400;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .doc-subtitle {
+      margin: 4px 0 0;
+      font-size: 16px;
+      font-style: italic;
+      color: var(--ink);
+    }
+
+    .section-kicker {
+      text-transform: uppercase;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      margin: 0 0 22px;
+      font-weight: 400;
+    }
+
+    .activity-subtitle {
+      text-align: center;
+      text-transform: uppercase;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      margin: 0 0 8px;
+    }
+
+    .activity-lead {
+      text-align: center;
+      font-style: italic;
+      font-size: 15.5px;
+      margin: 0 0 18px;
+    }
+
+    .floor-title {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      margin: 6px 0 10px;
+      line-height: 1.25;
+    }
+
+    .floor-title span {
+      display: block;
+      font-size: 18px;
+      font-weight: 400;
+    }
+
+    /* Legenda compatta sulle pagine delle planimetrie (6-10) */
+    .floor-legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px 14px;
+      padding: 9px 14px;
+      margin: 0 auto 10px;
+      border: 1.3px solid var(--line-soft);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.22);
+      font-size: 13px;
+      line-height: 1.25;
+    }
+
+    .floor-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: var(--ink-dark);
+    }
+
+    /* Overlay disegno sopra la planimetria */
+    .planimetria-draw-box {
+      position: relative;
+      margin: 6px auto 12px;
+      border: 1.4px solid var(--line-soft);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.2);
+      overflow: hidden;
+    }
+
+    .planimetria-draw-box img {
+      max-width: 100%;
+      max-height: 450px;
+      width: auto;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      mix-blend-mode: multiply;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+
+    .map-drawing-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+      z-index: 2;
+    }
+
+    .rounded-box {
+      border: 1.6px solid var(--line);
+      border-radius: 26px;
+      padding: 16px 26px 20px;
+      margin: 18px auto;
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .rounded-box h3 {
+      margin: 0 0 10px;
+      text-align: center;
+      text-transform: uppercase;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .rounded-box p,
+    .rounded-box ol {
+      margin: 0;
+      font-size: 15.5px;
+    }
+
+    .rounded-box ol {
+      padding-left: 20px;
+    }
+
+    .profile-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      margin-top: 8px;
+    }
+
+    .profile-grid fieldset {
+      border: 0;
+      padding: 0;
+      margin: 0;
+    }
+
+    .profile-grid legend {
+      font-size: 16.5px;
+      margin-bottom: 8px;
+      font-weight: 400;
+    }
+
+    .question {
+      margin: 0 0 24px;
+    }
+
+    .question-label {
+      display: block;
+      font-size: 16.5px;
+      margin: 0 0 10px;
+      font-weight: 400;
+    }
+
+    .lined-textarea {
+      width: 100%;
+      min-height: 102px;
+      border: 0;
+      resize: vertical;
+      background-color: transparent;
+      background-image: repeating-linear-gradient(
+              to bottom,
+              transparent 0px,
+              transparent 32px,
+              var(--line-soft) 33px,
+              transparent 34px
+      );
+      line-height: 34px;
+      padding: 0 4px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+      color: var(--ink-dark);
+    }
+
+    .lined-textarea:focus {
+      outline: none;
+      background-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .options-list {
+      display: grid;
+      gap: 7px;
+      padding-left: 2px;
+    }
+
+    .pdf-choice {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .pdf-choice input[type="radio"],
+    .pdf-choice input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      margin-top: 4px;
+      flex: 0 0 15px;
+      border: 1.5px solid var(--ink);
+      border-radius: 2px;
+      background: rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      position: relative;
+    }
+
+    .pdf-choice input[type="radio"]:checked,
+    .pdf-choice input[type="checkbox"]:checked {
+      background: var(--ink);
+    }
+
+    .pdf-choice input[type="radio"]:checked::after,
+    .pdf-choice input[type="checkbox"]:checked::after {
+      content: "✓";
+      position: absolute;
+      top: -3px;
+      left: 1px;
+      font-size: 13px;
+      color: var(--paper);
+    }
+
+    .other-line-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .inline-line-input {
+      flex: 1;
+      border: 0;
+      border-bottom: 1px solid var(--line-soft);
+      background: transparent;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15.5px;
+      color: var(--ink-dark);
+      padding: 2px 6px;
+    }
+
+    .inline-line-input:focus {
+      outline: none;
+      border-bottom-color: var(--ink-dark);
+    }
+
+    .legend-block {
+      display: flex;
+      justify-content: flex-end;
+      margin: 6px 0 10px;
+    }
+
+    .legend-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      font-size: 12.5px;
+      line-height: 1.45;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .legend-list li {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border: 1px solid #4e4738;
+      display: inline-block;
+      flex: 0 0 13px;
+    }
+
+    .legend-full {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 20px;
+      margin-top: 10px;
+      font-size: 14.5px;
+    }
+
+    .legend-full .item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mood-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 14px;
+    }
+
+    .mood-item {
+      border: 1.5px solid var(--line-soft);
+      border-radius: 18px;
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.25);
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    .mood-item:has(input:checked) {
+      border: 2px solid var(--ink-dark);
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .mood-item img {
+      width: 100%;
+      height: 210px;
+      object-fit: cover;
+      border-radius: 10px;
+      display: block;
+      margin-top: 8px;
+    }
+
+    /* Toolbar e area da disegno */
+    .draw-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .draw-toolbar--compact {
+      margin-top: 6px;
+      margin-bottom: 4px;
+      gap: 8px;
+    }
+
+    .color-swatch-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 1.5px solid var(--ink-dark);
+      padding: 0;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.15s ease;
+    }
+
+    .draw-toolbar--compact .color-swatch-btn {
+      width: 24px;
+      height: 24px;
+    }
+
+    .color-swatch-btn:hover {
+      transform: scale(1.06);
+    }
+
+    .color-swatch-btn.active {
+      box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--ink-dark);
+    }
+
+    /* Colori per "Progetta il tuo spazio ideale" (Pagina 12) */
+    .color-swatch-btn[data-color="#000000"] { background-color: #000000; }
+    .color-swatch-btn[data-color="#8B0000"] { background-color: #8B0000; }
+    .color-swatch-btn[data-color="#00008B"] { background-color: #00008B; }
+    .color-swatch-btn[data-color="#006400"] { background-color: #006400; }
+    .color-swatch-btn[data-color="#00BFFF"] { background-color: #00BFFF; }
+    .color-swatch-btn[data-color="#4B0082"] { background-color: #4B0082; }
+    .color-swatch-btn[data-color="#FF8C00"] { background-color: #FF8C00; }
+    .color-swatch-btn[data-color="#A9A9A9"] { background-color: #A9A9A9; }
+
+    /* Colori della Legenda delle Emozioni (Pagine 6-10) */
+    .color-swatch-btn[data-color="#f5b335"] { background-color: #f5b335; }
+    .color-swatch-btn[data-color="#2586b9"] { background-color: #2586b9; }
+    .color-swatch-btn[data-color="#62666a"] { background-color: #62666a; }
+    .color-swatch-btn[data-color="#df8544"] { background-color: #df8544; }
+    .color-swatch-btn[data-color="#527c35"] { background-color: #527c35; }
+    .color-swatch-btn[data-color="#b89a7b"] { background-color: #b89a7b; }
+    .color-swatch-btn[data-color="#806078"] { background-color: #806078; }
+
+    .draw-tool-btn {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 13.5px;
+      color: var(--ink-dark);
+      background: rgba(255, 255, 255, 0.35);
+      border: 1.3px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 14px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .draw-toolbar--compact .draw-tool-btn {
+      font-size: 12.5px;
+      padding: 4px 11px;
+    }
+
+    .draw-tool-btn:hover {
+      background: rgba(255, 255, 255, 0.7);
+    }
+
+    .drawing-canvas-wrap {
+      margin-top: 10px;
+      border: 1.6px solid var(--line);
+      border-radius: 26px;
+      background: rgba(255, 255, 255, 0.25);
+      overflow: hidden;
+      height: 330px;
+    }
+
+    #spazio-ideale-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .description-after-draw {
+      margin-top: 18px;
+    }
+
+    .description-box {
+      width: 100%;
+      min-height: 82px;
+      border: 1.4px solid var(--line-soft);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.35);
+      padding: 10px 14px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+      line-height: 1.45;
+      color: var(--ink-dark);
+      resize: vertical;
+    }
+
+    .description-box:focus {
+      outline: none;
+      border-color: var(--ink-dark);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    /* Pagina finale di ringraziamento e invio */
+    .final-page-content {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 980px;
+    }
+
+    .final-top-badge {
+      text-align: right;
+      font-size: 12.5px;
+      line-height: 1.3;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .final-top-badge .badge-heart {
+      display: inline-block;
+      margin-top: 5px;
+    }
+
+    .final-center {
+      text-align: center;
+      max-width: 560px;
+      margin: 28px auto 16px;
+    }
+
+    .final-script-title {
+      margin: 0 0 34px;
+      font-size: clamp(38px, 6.5vw, 54px);
+      font-weight: 400;
+      font-style: italic;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .final-lead-italic {
+      margin: 0 auto 28px;
+      max-width: 440px;
+      font-size: 17.5px;
+      font-style: italic;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.5;
+    }
+
+    .final-thesis-text {
+      margin: 0 auto 26px;
+      max-width: 510px;
+      font-size: 17px;
+      color: var(--ink);
+      line-height: 1.62;
+    }
+
+    .final-anon-note {
+      margin: 0 auto 32px;
+      max-width: 460px;
+      font-size: 16px;
+      font-style: italic;
+      color: var(--ink);
+      line-height: 1.55;
+    }
+
+    .final-mid-heart {
+      margin: 10px auto 30px;
+      text-align: center;
+    }
+
+    .final-submit-row {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+
+    .btn-final-primary {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+      padding: 13px 28px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+      background: var(--ink);
+      color: #f6f1e3;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+
+    .btn-final-primary:hover {
+      background: var(--ink-dark);
+    }
+
+    .final-secondary-row {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 4px;
+    }
+
+    .btn-final-outline {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15.5px;
+      padding: 11px 24px;
+      border-radius: 999px;
+      border: 1.3px solid var(--line);
+      background: rgba(255, 255, 255, 0.25);
+      color: var(--ink);
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+
+    .btn-final-outline:hover {
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .final-bottom-meta {
+      margin-top: 38px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(140, 132, 110, 0.35);
+      text-align: center;
+    }
+
+    .final-disclaimer {
+      margin: 0 auto 14px;
+      max-width: 580px;
+      font-size: 12.5px;
+      line-height: 1.48;
+      color: var(--ink);
+    }
+
+    .doc-footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      margin-top: 28px;
+      padding-top: 10px;
+    }
+
+    .doc-footer .thanks {
+      font-size: 15px;
+      letter-spacing: 0.24em;
+      margin: 0 0 4px;
+    }
+
+    .doc-footer .page-num {
+      font-size: 13px;
+      margin: 0;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 0;
+      }
+      .pdf-page {
+        margin-bottom: 16px;
+        min-height: auto;
+        padding: 36px 20px 28px;
+      }
+      .final-page-content {
+        min-height: auto;
+      }
+      .profile-grid,
+      .legend-full,
+      .mood-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff;
+        padding: 0;
+      }
+      .pdf-page {
+        box-shadow: none;
+        margin: 0;
+        max-width: none;
+        width: 100%;
+        min-height: 100vh;
+        page-break-after: always;
+      }
+      .draw-toolbar,
+      .final-submit-row,
+      .final-secondary-row {
+        display: none !important;
+      }
+    }
+
+    .text-center { text-align: center; }
+    .cover-top { text-align: right; margin: 20px auto; }
+    .cover-header { margin-top: 30px; }
+    .doc-title.cover-title {
+      font-size: clamp(40px, 7vw, 62px);
+      font-style: italic;
+      text-transform: none;
+      letter-spacing: -0.02em;
+    }
+    .cover-intro,
+    .cover-credit {
+      text-align: center;
+      margin: 28px auto;
+      padding: 0 16px;
+      font-size: 18px;
+      font-style: italic;
+    }
+    .cover-intro { max-width: 350px; }
+    .cover-heart { text-align: center; margin: 20px auto; }
+    .heart-icon { display: inline-block; shape-rendering: geometricPrecision; }
+
+    .rounded-box.box-info { max-width: 600px; margin: 34px auto; }
+    .question.question-tight { margin-top: 10px; }
+    .lined-textarea.note-textarea { min-height: 68px; }
+    .activity-subtitle.activity-subtitle-small { font-size: 16.5px; margin-top: 22px; }
+
+    .swatch.swatch-felicita { background: #f5b335; }
+    .swatch.swatch-privacy { background: #2586b9; }
+    .swatch.swatch-disagio { background: #62666a; }
+    .swatch.swatch-socialita { background: #df8544; }
+    .swatch.swatch-tranquillita { background: #527c35; }
+    .swatch.swatch-accoglienza { background: #b89a7b; }
+    .swatch.swatch-ansia { background: #806078; }
+
+    /* ===== Navigazione a pagina singola ===== */
+    .js-pager .pdf-page { display: none; }
+    .js-pager .pdf-page.is-current { display: flex; }
+
+    .pager-nav {
+      position: sticky;
+      bottom: 0;
+      z-index: 20;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      max-width: 794px;
+      margin: 0 auto;
+      padding: 14px clamp(20px, 6vw, 47px);
+      background-color: var(--paper);
+      box-shadow: 0 -6px 18px var(--shadow);
+    }
+    .js-pager .pager-nav { display: flex; }
+
+    .pager-btn {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 16px;
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: 1.3px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .pager-btn:hover { background: rgba(255, 255, 255, 0.55); }
+    .pager-btn.pager-next {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: #f6f1e3;
+    }
+    .pager-btn.pager-next:hover { background: var(--ink-dark); }
+    .pager-btn[hidden] { display: none; }
+    .pager-btn.is-invisible { visibility: hidden; }
+
+    .pager-count {
+      font-size: 14px;
+      font-style: italic;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 640px) {
+      .pager-nav { padding: 12px 16px; }
+      .pager-btn { padding: 11px 18px; font-size: 15px; }
+    }
+
+    @media print {
+      .js-pager .pdf-page { display: flex !important; }
+      .pager-nav { display: none !important; }
+    }
+  </style>
+  <base target="_blank">
+</head>
+
+<body>
+
+<form action="/.netlify/functions/invia-pdf" method="POST">
+  <input type="hidden" name="_subject" value="Nuova risposta anonima al questionario" />
+  <input type="hidden" name="_template" value="table" />
+  <input type="hidden" name="_captcha" value="false" />
+  <input type="hidden" name="pdf_base64" id="pdf-base64" />
+
+  <!-- COPERTINA / INTRODUZIONE -->
+  <section class="pdf-page" id="copertina">
+    <div class="page-inner">
+      <div class="cover-top">
+        <div class="angolo-alto-destra">
+          <p>
+            UN PICCOLO GESTO<br>
+            PER COSTRUIRE<br>
+            SPAZI MIGLIORI
+          </p>
+
+          <svg width="28" height="26" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 20.5C12 20.5 2 14.2 2 6.8C2 4.1 4.1 2 6.8 2C8.6 2 10.3 2.9 12 4.6C13.7 2.9 15.4 2 17.2 2C19.9 2 22 4.1 22 6.8C22 14.2 12 20.5 12 20.5Z"
+                  stroke="#73664f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+
+      <header class="doc-header cover-header">
+        <h1 class="doc-title cover-title">Questionario</h1>
+        <p class="doc-subtitle">LA TUA OPINIONE È IMPORTANTE </p>
+      </header>
+
+      <p class="cover-intro">
+        Questo questionario è realizzato ai fini di ricerca nell'ambito della tesi di Interior Design.
+        <br><br> È pensato per raccogliere le tue preferenze
+        e i tuoi pensieri sugli spazi. <br><br> Non ci sono risposte giuste o sbagliate: ciò che conta è la tua opinione. <br><br>
+        Le tue risposte saranno anonime.
+      </p>
+
+      <div class="cover-heart">
+        <svg class="heart-icon" width="48" height="46" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 20.5C12 20.5 2 14.2 2 6.8C2 4.1 4.1 2 6.8 2C8.6 2 10.3 2.9 12 4.6C13.7 2.9 15.4 2 17.2 2C19.9 2 22 4.1 22 6.8C22 14.2 12 20.5 12 20.5Z"
+                stroke="#73664f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <div class="rounded-box box-info">
+        <h3>Informazioni generali</h3>
+        <div class="profile-grid">
+          <fieldset>
+            <legend>FASCIA D'ETÀ</legend>
+            <div class="options-list">
+              <label class="pdf-choice"><input type="radio" name="eta" value="<18 anni" /> <span>&lt;18 anni</span></label>
+              <label class="pdf-choice"><input type="radio" name="eta" value="18 - 25 anni" /> <span>18 - 25 anni</span></label>
+              <label class="pdf-choice"><input type="radio" name="eta" value="26 – 35 anni" /> <span>26 – 35 anni</span></label>
+              <label class="pdf-choice"><input type="radio" name="eta" value="36 – 45 anni" /> <span>36 – 45 anni</span></label>
+              <label class="pdf-choice"><input type="radio" name="eta" value="46 – 55 anni" /> <span>46 – 55 anni</span></label>
+              <label class="pdf-choice"><input type="radio" name="eta" value="> 56 anni" /> <span>&gt; 56 anni</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Genere</legend>
+            <div class="options-list">
+              <label class="pdf-choice"><input type="radio" name="genere" value="Donna" /> <span>Donna</span></label>
+              <label class="pdf-choice"><input type="radio" name="genere" value="Uomo" /> <span>Uomo</span></label>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+    </div>
+
+    <p class="cover-credit">
+      A cura di Rebecca Mancosu – Studentessa - Laureanda in Interior Design
+    </p>
+    <p class="cover-credit">
+      Grazie per il tuo tempo !
+    </p>
+  </section>
+
+  <!-- PAGINA 1 DEL QUESTIONARIO -->
+  <section class="pdf-page" id="pagina-1">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">QUESTIONARIO</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="section-kicker">GLI SPAZI E LE SENSAZIONI</h3>
+
+      <div class="question">
+        <label class="question-label" for="s1">1. Cosa provi quando entri in questa struttura?</label>
+        <textarea class="lined-textarea" id="s1" name="s1"></textarea>
+      </div>
+
+      <div class="question">
+        <label class="question-label" for="s2">2. C’è un’ambiente in cui ti senti particolarmente a tuo agio? Se sì in quale e perché?</label>
+        <textarea class="lined-textarea" id="s2" name="s2"></textarea>
+      </div>
+
+      <div class="question">
+        <label class="question-label" for="s3">3. C’è uno spazio in cui fai fatica a sentirti a tuo agio? Se sì in quale e perché?</label>
+        <textarea class="lined-textarea" id="s3" name="s3"></textarea>
+      </div>
+
+      <div class="question">
+        <label class="question-label" for="s4">4. In quali ambienti ti senti maggiormente a tuo agio: negli spazi aperti e luminosi o in quelli più raccolti e tranquilli?</label>
+        <textarea class="lined-textarea" id="s4" name="s4"></textarea>
+      </div>
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 1</p>
+    </footer>
+  </section>
+
+  <!-- PAGINA 2 DEL QUESTIONARIO -->
+  <section class="pdf-page" id="pagina-2">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">QUESTIONARIO</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="section-kicker">GLI SPAZI E LE SENSAZIONI</h3>
+
+      <div class="question">
+        <p class="question-label">5. Quanto ti senti a tuo agio negli ambienti di questo centro?</p>
+        <div class="options-list">
+          <label class="pdf-choice"><input type="radio" name="s5" value="Mi sento molto a mio agio." /> <span>Mi sento molto a mio agio.</span></label>
+          <label class="pdf-choice"><input type="radio" name="s5" value="Mi sento abbastanza a mio agio." /> <span>Mi sento abbastanza a mio agio.</span></label>
+          <label class="pdf-choice"><input type="radio" name="s5" value="Mi sento né a mio agio né a disagio." /> <span>Mi sento né a mio agio né a disagio.</span></label>
+          <label class="pdf-choice"><input type="radio" name="s5" value="Mi sento poco a mio agio." /> <span>Mi sento poco a mio agio.</span></label>
+          <label class="pdf-choice"><input type="radio" name="s5" value="Non mi sento per niente a mio agio." /> <span>Non mi sento per niente a mio agio.</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <p class="question-label">6. Come preferisci che sia illuminato un ambiente per sentirti a tuo agio?</p>
+        <div class="options-list">
+          <label class="pdf-choice"><input type="radio" name="s6" value="Con molta luce naturale" /> <span>Con molta luce naturale</span></label>
+          <label class="pdf-choice"><input type="radio" name="s6" value="Con luce naturale moderata" /> <span>Con luce naturale moderata</span></label>
+          <label class="pdf-choice"><input type="radio" name="s6" value="Con luce artificiale soffusa" /> <span>Con luce artificiale soffusa</span></label>
+          <label class="pdf-choice"><input type="radio" name="s6" value="Con luce artificiale intensa" /> <span>Con luce artificiale intensa</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <p class="question-label">7. In quale tipo di ambiente ti senti maggiormente a tuo agio?</p>
+        <div class="options-list">
+          <label class="pdf-choice"><input type="radio" name="s7" value="In uno spazio semplice, con pochi colori e dettagli." /> <span>In uno spazio semplice, con pochi colori e dettagli.</span></label>
+          <label class="pdf-choice"><input type="radio" name="s7" value="In uno spazio colorato, con decorazioni e dettagli." /> <span>In uno spazio colorato, con decorazioni e dettagli.</span></label>
+          <label class="pdf-choice"><input type="radio" name="s7" value="In uno spazio con colori tenui e decorazioni essenziali." /> <span>In uno spazio con colori tenui e decorazioni essenziali.</span></label>
+          <label class="pdf-choice"><input type="radio" name="s7" value="Dipende dall’ambiente." /> <span>Dipende dall’ambiente.</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <p class="question-label">8. Quanto ti piacerebbe avere la possibilità di trascorrere del tempo in spazi all’aperto del centro, come un giardino o un cortile?</p>
+        <div class="options-list">
+          <label class="pdf-choice"><input type="radio" name="s8" value="Molto, mi piacerebbe utilizzarli spesso." /> <span>Molto, mi piacerebbe utilizzarli spesso.</span></label>
+          <label class="pdf-choice"><input type="radio" name="s8" value="Abbastanza, mi piacerebbe utilizzarli ogni tanto." /> <span>Abbastanza, mi piacerebbe utilizzarli ogni tanto.</span></label>
+          <label class="pdf-choice"><input type="radio" name="s8" value="Poco, preferisco trascorrere il tempo negli spazi interni." /> <span>Poco, preferisco trascorrere il tempo negli spazi interni.</span></label>
+          <label class="pdf-choice"><input type="radio" name="s8" value="Per niente, non sento questa esigenza." /> <span>Per niente, non sento questa esigenza.</span></label>
+        </div>
+      </div>
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 2</p>
+    </footer>
+  </section>
+
+  <!-- PAGINA 3 DEL QUESTIONARIO -->
+  <section class="pdf-page" id="pagina-3">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">QUESTIONARIO</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="section-kicker">LE ATTIVITÀ E I BISOGNI</h3>
+
+      <div class="question">
+        <p class="question-label">1. Pensi che ci siano abbastanza spazi in cui stare tranquill* da sol*?</p>
+        <div class="options-list">
+          <label class="pdf-choice"><input type="radio" name="a1" value="Sì, molto" /> <span>Sì, molto</span></label>
+          <label class="pdf-choice"><input type="radio" name="a1" value="Poco" /> <span>Poco</span></label>
+          <label class="pdf-choice"><input type="radio" name="a1" value="Per niente" /> <span>Per niente</span></label>
+          <label class="pdf-choice"><input type="radio" name="a1" value="Non saprei / Dipende dalle situazioni" /> <span>Non saprei / Dipende dalle situazioni</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <p class="question-label">2. Ti piacerebbe avere più spazi da condividere con gli altri nel centro?</p>
+        <div class="options-list">
+          <label class="pdf-choice"><input type="radio" name="a2" value="Sì, molto" /> <span>Sì, molto</span></label>
+          <label class="pdf-choice"><input type="radio" name="a2" value="Poco" /> <span>Poco</span></label>
+          <label class="pdf-choice"><input type="radio" name="a2" value="Per niente" /> <span>Per niente</span></label>
+          <label class="pdf-choice"><input type="radio" name="a2" value="Non saprei / Dipende dalle situazioni" /> <span>Non saprei / Dipende dalle situazioni</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <p class="question-label">3. Quali caratteristiche degli spazi ti fanno sentire accolto/a e rispettato/a?</p>
+        <div class="options-list">
+          <label class="pdf-choice"><input type="checkbox" name="a3[]" value="Ambienti tranquilli e silenziosi" /> <span>Ambienti tranquilli e silenziosi</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a3[]" value="Spazi accoglienti e confortevoli" /> <span>Spazi accoglienti e confortevoli</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a3[]" value="Spazi luminosi e colorati" /> <span>Spazi luminosi e colorati</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a3[]" value="Spazi in cui poter stare in compagnia" /> <span>Spazi in cui poter stare in compagnia</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a3[]" value="Spazi in cui poter stare da soli" /> <span>Spazi in cui poter stare da soli</span></label>
+          <div class="other-line-wrap">
+            <label class="pdf-choice"><input type="checkbox" name="a3[]" value="Altro" /> <span>Altro:</span></label>
+            <input class="inline-line-input" type="text" name="a3_altro" aria-label="Specifica altro domanda 3" />
+          </div>
+        </div>
+      </div>
+
+      <div class="question">
+        <p class="question-label">4. Cosa cambieresti negli spazi del centro per sentirti più a tuo agio?</p>
+        <div class="options-list">
+          <label class="pdf-choice"><input type="checkbox" name="a4[]" value="Sì, gli arredi" /> <span>Sì, gli arredi</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a4[]" value="Sì, i colori e l’illuminazione" /> <span>Sì, i colori e l’illuminazione</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a4[]" value="Sì, la privacy" /> <span>Sì, la privacy</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a4[]" value="Sì, per quanto riguarda gli spazi condivisi" /> <span>Sì, per quanto riguarda gli spazi condivisi</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a4[]" value="No, mi trovo bene così" /> <span>No, mi trovo bene così</span></label>
+          <div class="other-line-wrap">
+            <label class="pdf-choice"><input type="checkbox" name="a4[]" value="Altro" /> <span>Altro:</span></label>
+            <input class="inline-line-input" type="text" name="a4_altro" aria-label="Specifica altro domanda 4" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 3</p>
+    </footer>
+  </section>
+
+  <!-- PAGINA 4 DEL QUESTIONARIO -->
+  <section class="pdf-page" id="pagina-4">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">QUESTIONARIO</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="section-kicker">LE ATTIVITÀ E I BISOGNI</h3>
+
+      <div class="question">
+        <label class="question-label" for="a5">5. Quali attività ti piacerebbe svolgere all’interno?</label>
+        <textarea class="lined-textarea" id="a5" name="a5"></textarea>
+      </div>
+
+      <div class="question">
+        <p class="question-label">6. Cosa ti piacerebbe trovare in più negli spazi interni?</p>
+        <div class="options-list">
+          <label class="pdf-choice"><input type="checkbox" name="a6[]" value="Più spazi per stare in compagnia" /> <span>Più spazi per stare in compagnia</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a6[]" value="Più spazi tranquilli" /> <span>Più spazi tranquilli</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a6[]" value="Più attività ricreative" /> <span>Più attività ricreative</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a6[]" value="Più elementi naturali, come piante" /> <span>Più elementi naturali, come piante</span></label>
+          <label class="pdf-choice"><input type="checkbox" name="a6[]" value="Più libri" /> <span>Più libri</span></label>
+          <div class="other-line-wrap">
+            <label class="pdf-choice"><input type="checkbox" name="a6[]" value="Altro" /> <span>Altro:</span></label>
+            <input class="inline-line-input" type="text" name="a6_altro" aria-label="Specifica altro domanda 6" />
+          </div>
+        </div>
+      </div>
+
+      <div class="question">
+        <p class="question-label">7. Quanto ti piacerebbe partecipare ad attività all’aperto durante la giornata?</p>
+        <div class="options-list">
+          <label class="pdf-choice"><input type="radio" name="a7" value="Molto" /> <span>Molto</span></label>
+          <label class="pdf-choice"><input type="radio" name="a7" value="Abbastanza" /> <span>Abbastanza</span></label>
+          <label class="pdf-choice"><input type="radio" name="a7" value="Poco" /> <span>Poco</span></label>
+          <label class="pdf-choice"><input type="radio" name="a7" value="Per niente" /> <span>Per niente</span></label>
+        </div>
+      </div>
+
+      <div class="question">
+        <label class="question-label" for="a8">8. Quali attività vorresti svolgere nel giardino della struttura?</label>
+        <textarea class="lined-textarea" id="a8" name="a8"></textarea>
+      </div>
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 4</p>
+    </footer>
+  </section>
+
+  <!-- PAGINA 5: INTRODUZIONE MAPPA DELLE EMOZIONI -->
+  <section class="pdf-page" id="pagina-5">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">ATTIVITÀ DA SVOLGERE</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="activity-subtitle">LA MAPPA DELLE EMOZIONI NEGLI SPAZI</h3>
+      <p class="activity-lead">Una piccola attività per capire come vengono vissuti gli ambienti della struttura</p>
+
+      <div class="rounded-box">
+        <h3>A COSA SERVE?</h3>
+        <p class="text-center">A capire quali ambienti ti fanno sentire a tuo agio e quali potrebbero essere migliorati.</p>
+      </div>
+
+      <div class="rounded-box">
+        <h3>COME SI FA?</h3>
+        <ol>
+          <li>Guarda la legenda e scegli le emozioni che descrivono meglio come vivi un ambiente.</li>
+          <li>In ogni ambiente, segna una o più emozioni. Puoi scrivere l’emozione o fare un segno con il colore che è associato all’emozione che senti per quell’ambiente.</li>
+        </ol>
+      </div>
+
+      <div class="rounded-box">
+        <h3>LEGENDA DELLE EMOZIONI</h3>
+        <div class="legend-full">
+          <div class="item"><i class="swatch swatch-felicita"></i><span><strong>Felicità/piacere</strong> – Qui mi sento bene</span></div>
+          <div class="item"><i class="swatch swatch-privacy"></i><span><strong>Privacy</strong> – Qui posso stare per conto mio</span></div>
+          <div class="item"><i class="swatch swatch-disagio"></i><span><strong>Disagio</strong> – Non mi sento del tutto a mio agio</span></div>
+          <div class="item"><i class="swatch swatch-socialita"></i><span><strong>Socialità</strong> – Qui mi piace stare insieme agli altri</span></div>
+          <div class="item"><i class="swatch swatch-tranquillita"></i><span><strong>Tranquillità</strong> – Qui riesco a rilassarmi</span></div>
+          <div class="item"><i class="swatch swatch-accoglienza"></i><span><strong>Accoglienza</strong> – Qui mi sento accolto/a</span></div>
+          <div class="item"><i class="swatch swatch-ansia"></i><span><strong>Ansia/tensione</strong> – Faccio più fatica a stare a mio agio</span></div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 5</p>
+    </footer>
+  </section>
+
+  <!-- PAGINA 6: PIANO TERRA -->
+  <section class="pdf-page" id="pagina-6">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">ATTIVITÀ DA SVOLGERE</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="activity-subtitle">LA MAPPA DELLE EMOZIONI NEGLI SPAZI</h3>
+      <p class="activity-lead">Una piccola attività per capire come vengono vissuti gli ambienti della struttura</p>
+      <h4 class="floor-title">PIANO TERRA</h4>
+
+      <div class="floor-legend-strip" aria-label="Legenda colori emozioni">
+        <span class="floor-legend-item"><i class="swatch swatch-felicita"></i><span>Felicità/piacere</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-privacy"></i><span>Privacy</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-disagio"></i><span>Disagio</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-socialita"></i><span>Socialità</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-tranquillita"></i><span>Tranquillità</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-accoglienza"></i><span>Accoglienza</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-ansia"></i><span>Ansia/tensione</span></span>
+      </div>
+
+      <div class="draw-toolbar draw-toolbar--compact" role="group" aria-label="Colori emozioni Piano Terra">
+        <button type="button" class="color-swatch-btn active" data-color="#f5b335" aria-label="Felicità/piacere"></button>
+        <button type="button" class="color-swatch-btn" data-color="#2586b9" aria-label="Privacy"></button>
+        <button type="button" class="color-swatch-btn" data-color="#62666a" aria-label="Disagio"></button>
+        <button type="button" class="color-swatch-btn" data-color="#df8544" aria-label="Socialità"></button>
+        <button type="button" class="color-swatch-btn" data-color="#527c35" aria-label="Tranquillità"></button>
+        <button type="button" class="color-swatch-btn" data-color="#b89a7b" aria-label="Accoglienza"></button>
+        <button type="button" class="color-swatch-btn" data-color="#806078" aria-label="Ansia/tensione"></button>
+        <button type="button" class="draw-tool-btn" data-action="undo">↶ Annulla</button>
+        <button type="button" class="draw-tool-btn" data-action="clear">Cancella tutto</button>
+      </div>
+
+      <div class="planimetria-draw-box">
+        <img src="assets/piano_terra.jpeg" alt="Planimetria Piano Terra con legenda emozioni" />
+        <canvas class="map-drawing-canvas" data-hidden-input="disegno-piano-terra-data" aria-label="Disegna sulla planimetria del Piano Terra"></canvas>
+      </div>
+      <input type="hidden" name="disegno_piano_terra" id="disegno-piano-terra-data" />
+
+
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 6</p>
+    </footer>
+  </section>
+
+  <!-- PAGINA 7: PRIMO PIANO AREA A -->
+  <section class="pdf-page" id="pagina-7-a">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">ATTIVITÀ DA SVOLGERE</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="activity-subtitle">LA MAPPA DELLE EMOZIONI NEGLI SPAZI</h3>
+      <p class="activity-lead">Una piccola attività per capire come vengono vissuti gli ambienti della struttura</p>
+      <h4 class="floor-title">PRIMO PIANO <span>Area A</span></h4>
+
+      <div class="floor-legend-strip" aria-label="Legenda colori emozioni">
+        <span class="floor-legend-item"><i class="swatch swatch-felicita"></i><span>Felicità/piacere</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-privacy"></i><span>Privacy</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-disagio"></i><span>Disagio</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-socialita"></i><span>Socialità</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-tranquillita"></i><span>Tranquillità</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-accoglienza"></i><span>Accoglienza</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-ansia"></i><span>Ansia/tensione</span></span>
+      </div>
+
+      <div class="draw-toolbar draw-toolbar--compact" role="group" aria-label="Colori emozioni Primo Piano Area A">
+        <button type="button" class="color-swatch-btn active" data-color="#f5b335" aria-label="Felicità/piacere"></button>
+        <button type="button" class="color-swatch-btn" data-color="#2586b9" aria-label="Privacy"></button>
+        <button type="button" class="color-swatch-btn" data-color="#62666a" aria-label="Disagio"></button>
+        <button type="button" class="color-swatch-btn" data-color="#df8544" aria-label="Socialità"></button>
+        <button type="button" class="color-swatch-btn" data-color="#527c35" aria-label="Tranquillità"></button>
+        <button type="button" class="color-swatch-btn" data-color="#b89a7b" aria-label="Accoglienza"></button>
+        <button type="button" class="color-swatch-btn" data-color="#806078" aria-label="Ansia/tensione"></button>
+        <button type="button" class="draw-tool-btn" data-action="undo">↶ Annulla</button>
+        <button type="button" class="draw-tool-btn" data-action="clear">Cancella tutto</button>
+      </div>
+
+      <div class="planimetria-draw-box">
+        <img src="assets/primo_piano_A.webp" alt="Planimetria Primo Piano Area A" />
+        <canvas class="map-drawing-canvas" data-hidden-input="disegno-primo-piano-a-data" aria-label="Disegna sulla planimetria del Primo Piano Area A"></canvas>
+      </div>
+      <input type="hidden" name="disegno_primo_piano_a" id="disegno-primo-piano-a-data" />
+
+
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 7</p>
+    </footer>
+  </section>
+
+  <!-- PAGINA 7B: PRIMO PIANO AREA B -->
+  <section class="pdf-page" id="pagina-7-b">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">ATTIVITÀ DA SVOLGERE</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="activity-subtitle">LA MAPPA DELLE EMOZIONI NEGLI SPAZI</h3>
+      <p class="activity-lead">Una piccola attività per capire come vengono vissuti gli ambienti della struttura</p>
+      <h4 class="floor-title">PRIMO PIANO <span>Area B</span></h4>
+
+      <div class="floor-legend-strip" aria-label="Legenda colori emozioni">
+        <span class="floor-legend-item"><i class="swatch swatch-felicita"></i><span>Felicità/piacere</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-privacy"></i><span>Privacy</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-disagio"></i><span>Disagio</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-socialita"></i><span>Socialità</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-tranquillita"></i><span>Tranquillità</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-accoglienza"></i><span>Accoglienza</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-ansia"></i><span>Ansia/tensione</span></span>
+      </div>
+
+      <div class="draw-toolbar draw-toolbar--compact" role="group" aria-label="Colori emozioni Primo Piano Area B">
+        <button type="button" class="color-swatch-btn active" data-color="#f5b335" aria-label="Felicità/piacere"></button>
+        <button type="button" class="color-swatch-btn" data-color="#2586b9" aria-label="Privacy"></button>
+        <button type="button" class="color-swatch-btn" data-color="#62666a" aria-label="Disagio"></button>
+        <button type="button" class="color-swatch-btn" data-color="#df8544" aria-label="Socialità"></button>
+        <button type="button" class="color-swatch-btn" data-color="#527c35" aria-label="Tranquillità"></button>
+        <button type="button" class="color-swatch-btn" data-color="#b89a7b" aria-label="Accoglienza"></button>
+        <button type="button" class="color-swatch-btn" data-color="#806078" aria-label="Ansia/tensione"></button>
+        <button type="button" class="draw-tool-btn" data-action="undo">↶ Annulla</button>
+        <button type="button" class="draw-tool-btn" data-action="clear">Cancella tutto</button>
+      </div>
+
+      <div class="planimetria-draw-box">
+        <img src="assets/secondo_piano_B.jpeg" alt="Planimetria Primo Piano Area B" />
+        <canvas class="map-drawing-canvas" data-hidden-input="disegno-primo-piano-b-data" aria-label="Disegna sulla planimetria del Primo Piano Area B"></canvas>
+      </div>
+      <input type="hidden" name="disegno_primo_piano_b" id="disegno-primo-piano-b-data" />
+
+
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 8</p>
+    </footer>
+  </section>
+
+  <!-- PAGINA 8A: SECONDO PIANO AREA A -->
+  <section class="pdf-page" id="pagina-8-a">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">ATTIVITÀ DA SVOLGERE</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="activity-subtitle">LA MAPPA DELLE EMOZIONI NEGLI SPAZI</h3>
+      <p class="activity-lead">Una piccola attività per capire come vengono vissuti gli ambienti della struttura</p>
+      <h4 class="floor-title">SECONDO PIANO <span>Area A</span></h4>
+
+      <div class="floor-legend-strip" aria-label="Legenda colori emozioni">
+        <span class="floor-legend-item"><i class="swatch swatch-felicita"></i><span>Felicità/piacere</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-privacy"></i><span>Privacy</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-disagio"></i><span>Disagio</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-socialita"></i><span>Socialità</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-tranquillita"></i><span>Tranquillità</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-accoglienza"></i><span>Accoglienza</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-ansia"></i><span>Ansia/tensione</span></span>
+      </div>
+
+      <div class="draw-toolbar draw-toolbar--compact" role="group" aria-label="Colori emozioni Secondo Piano Area A">
+        <button type="button" class="color-swatch-btn active" data-color="#f5b335" aria-label="Felicità/piacere"></button>
+        <button type="button" class="color-swatch-btn" data-color="#2586b9" aria-label="Privacy"></button>
+        <button type="button" class="color-swatch-btn" data-color="#62666a" aria-label="Disagio"></button>
+        <button type="button" class="color-swatch-btn" data-color="#df8544" aria-label="Socialità"></button>
+        <button type="button" class="color-swatch-btn" data-color="#527c35" aria-label="Tranquillità"></button>
+        <button type="button" class="color-swatch-btn" data-color="#b89a7b" aria-label="Accoglienza"></button>
+        <button type="button" class="color-swatch-btn" data-color="#806078" aria-label="Ansia/tensione"></button>
+        <button type="button" class="draw-tool-btn" data-action="undo">↶ Annulla</button>
+        <button type="button" class="draw-tool-btn" data-action="clear">Cancella tutto</button>
+      </div>
+
+      <div class="planimetria-draw-box">
+        <img src="assets/secondo_piano_A.jpeg" alt="Planimetria Secondo Piano Area A" />
+        <canvas class="map-drawing-canvas" data-hidden-input="disegno-secondo-piano-a-data" aria-label="Disegna sulla planimetria del Secondo Piano Area A"></canvas>
+      </div>
+      <input type="hidden" name="disegno_secondo_piano_a" id="disegno-secondo-piano-a-data" />
+
+
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 9</p>
+    </footer>
+  </section>
+
+  <!-- PAGINA 8B: SECONDO PIANO AREA B -->
+  <section class="pdf-page" id="pagina-8-b">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">ATTIVITÀ DA SVOLGERE</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="activity-subtitle">LA MAPPA DELLE EMOZIONI NEGLI SPAZI</h3>
+      <p class="activity-lead">Una piccola attività per capire come vengono vissuti gli ambienti della struttura</p>
+      <h4 class="floor-title">SECONDO PIANO <span>Area B</span></h4>
+
+      <div class="floor-legend-strip" aria-label="Legenda colori emozioni">
+        <span class="floor-legend-item"><i class="swatch swatch-felicita"></i><span>Felicità/piacere</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-privacy"></i><span>Privacy</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-disagio"></i><span>Disagio</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-socialita"></i><span>Socialità</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-tranquillita"></i><span>Tranquillità</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-accoglienza"></i><span>Accoglienza</span></span>
+        <span class="floor-legend-item"><i class="swatch swatch-ansia"></i><span>Ansia/tensione</span></span>
+      </div>
+
+      <div class="draw-toolbar draw-toolbar--compact" role="group" aria-label="Colori emozioni Secondo Piano Area B">
+        <button type="button" class="color-swatch-btn active" data-color="#f5b335" aria-label="Felicità/piacere"></button>
+        <button type="button" class="color-swatch-btn" data-color="#2586b9" aria-label="Privacy"></button>
+        <button type="button" class="color-swatch-btn" data-color="#62666a" aria-label="Disagio"></button>
+        <button type="button" class="color-swatch-btn" data-color="#df8544" aria-label="Socialità"></button>
+        <button type="button" class="color-swatch-btn" data-color="#527c35" aria-label="Tranquillità"></button>
+        <button type="button" class="color-swatch-btn" data-color="#b89a7b" aria-label="Accoglienza"></button>
+        <button type="button" class="color-swatch-btn" data-color="#806078" aria-label="Ansia/tensione"></button>
+        <button type="button" class="draw-tool-btn" data-action="undo">↶ Annulla</button>
+        <button type="button" class="draw-tool-btn" data-action="clear">Cancella tutto</button>
+      </div>
+
+      <div class="planimetria-draw-box">
+        <img src="assets/secondo_piano_B.jpeg" alt="Planimetria Secondo Piano Area B" />
+        <canvas class="map-drawing-canvas" data-hidden-input="disegno-secondo-piano-b-data" aria-label="Disegna sulla planimetria del Secondo Piano Area B"></canvas>
+      </div>
+      <input type="hidden" name="disegno_secondo_piano_b" id="disegno-secondo-piano-b-data" />
+
+      <div class="question question-tight">
+
+      </div>
+
+      <footer class="doc-footer">
+        <p class="thanks">Grazie per il tuo tempo!</p>
+        <p class="page-num">Pagina 10</p>
+      </footer>
+  </section>
+
+  <!-- PAGINA 11: MOODBOARD -->
+  <section class="pdf-page" id="pagina-moodboard">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">ATTIVITÀ DA SVOLGERE</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="activity-subtitle">MOODBOARD</h3>
+
+      <div class="rounded-box">
+        <h3>COME FUNZIONA?</h3>
+        <ol>
+          <li>Osserva le moodboard con calma e lasciati guidare dall’istinto.</li>
+          <li>Scegli quella/e che ti fa stare meglio o che ti trasmette un’emozione.</li>
+          <li>Non c’è una scelta giusta o sbagliata: scegli semplicemente quella che ti fa sentire più a tuo agio!</li>
+        </ol>
+      </div>
+
+      <div class="mood-grid">
+        <label class="mood-item">
+          <span class="pdf-choice"><input type="checkbox" name="moodboard[]" value="Calma naturale" /> <span>Calma naturale</span></span>
+          <img src="assets/materiali_naturali.jpeg" alt="Moodboard Calma naturale" />
+        </label>
+
+        <label class="mood-item">
+          <span class="pdf-choice"><input type="checkbox" name="moodboard[]" value="Luce" /> <span>Luce</span></span>
+          <img src="assets/luce.png" alt="Moodboard Luce" />
+        </label>
+
+        <label class="mood-item">
+          <span class="pdf-choice"><input type="checkbox" name="moodboard[]" value="Colori accoglienti" /> <span>Colori accoglienti</span></span>
+          <img src="assets/colori_accoglienti.png" alt="Moodboard Colori accoglienti" />
+        </label>
+
+        <label class="mood-item">
+          <span class="pdf-choice"><input type="checkbox" name="moodboard[]" value="Intimità" /> <span>Intimità</span></span>
+          <img src="assets/intimo.jpeg" alt="Moodboard Intimità" />
+        </label>
+      </div>
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 11</p>
+    </footer>
+  </section>
+
+  <!-- PAGINA 12: PROGETTA IL TUO SPAZIO IDEALE -->
+  <section class="pdf-page" id="pagina-ideale">
+    <div class="page-inner">
+      <header class="doc-header">
+        <h2 class="doc-title">ATTIVITÀ DA SVOLGERE</h2>
+        <p class="doc-subtitle">Le tue risposte sono anonime</p>
+      </header>
+
+      <h3 class="activity-subtitle">PROGETTA IL TUO SPAZIO IDEALE</h3>
+
+      <div class="rounded-box">
+        <h3>A COSA SERVE?</h3>
+        <p>L’attività permette di esprimere i propri gusti, bisogni e desideri attraverso la progettazione di uno spazio personale, immaginando un ambiente in cui sentirsi a proprio agio, accolti e liberi di essere sé stessi.</p>
+      </div>
+
+      <div class="rounded-box">
+        <h3>COME FUNZIONA?</h3>
+        <ol>
+          <li>Immagina uno o più spazi all’interno della struttura e descrivi come vorresti che fossero.</li>
+          <li>Rappresentali liberamente con un disegno, un testo o parole chiave.</li>
+          <li>Scegli tu se e come condividere la tua idea.</li>
+        </ol>
+      </div>
+
+      <h3 class="activity-subtitle activity-subtitle-small">SII CREATIVO SENZA PORRE LIMITI ALLA TUA IMMAGINAZIONE!!</h3>
+
+      <div class="draw-toolbar" id="toolbar-spazio-ideale" role="group" aria-label="Strumenti di disegno">
+        <button type="button" class="color-swatch-btn active" data-color="#000000" aria-label="Colore nero"></button>
+        <button type="button" class="color-swatch-btn" data-color="#8B0000" aria-label="Colore rosso"></button>
+        <button type="button" class="color-swatch-btn" data-color="#00008B" aria-label="Colore blu"></button>
+        <button type="button" class="color-swatch-btn" data-color="#006400" aria-label="Colore verde"></button>
+        <button type="button" class="color-swatch-btn" data-color="#00BFFF" aria-label="Colore celeste"></button>
+        <button type="button" class="color-swatch-btn" data-color="#4B0082" aria-label="Colore viola"></button>
+        <button type="button" class="color-swatch-btn" data-color="#FF8C00" aria-label="Colore arancione"></button>
+        <button type="button" class="color-swatch-btn" data-color="#A9A9A9" aria-label="Colore grigio"></button>
+        <button type="button" class="draw-tool-btn" id="btn-annulla-disegno">↶ Annulla</button>
+        <button type="button" class="draw-tool-btn" id="btn-cancella-disegno">Cancella tutto</button>
+      </div>
+
+      <div class="drawing-canvas-wrap">
+        <canvas id="spazio-ideale-canvas" data-hidden-input="disegno-spazio-ideale-data" aria-label="Area di disegno per il tuo spazio ideale"></canvas>
+      </div>
+      <input type="hidden" name="disegno_spazio_ideale" id="disegno-spazio-ideale-data" />
+
+      <div class="question description-after-draw">
+        <label class="question-label" for="spazio-ideale-desc">Vuoi aggiungere una descrizione o parole chiave?</label>
+        <textarea class="description-box" id="spazio-ideale-desc" name="spazio_ideale" aria-label="Vuoi aggiungere una descrizione o parole chiave?"></textarea>
+      </div>
+    </div>
+
+    <footer class="doc-footer">
+      <p class="thanks">Grazie per il tuo tempo!</p>
+      <p class="page-num">Pagina 12</p>
+    </footer>
+  </section>
+
+  <!-- ULTIMA PAGINA: GRAZIE DI CUORE / INVIO -->
+  <section class="pdf-page" id="chiusura-finale">
+    <div class="page-inner final-page-content">
+      <div class="final-top-badge">
+        <div>
+          UN PICCOLO GESTO<br>
+          PER COSTRUIRE<br>
+          SPAZI MIGLIORI
+        </div>
+        <svg class="badge-heart" width="22" height="20" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 20.5C12 20.5 2 14.2 2 6.8C2 4.1 4.1 2 6.8 2C8.6 2 10.3 2.9 12 4.6C13.7 2.9 15.4 2 17.2 2C19.9 2 22 4.1 22 6.8C22 14.2 12 20.5 12 20.5Z"
+                stroke="#73664f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+
+      <div class="final-center">
+        <h2 class="final-script-title">Grazie di cuore</h2>
+
+        <p class="final-lead-italic">
+          Ti ringrazio di cuore per il tempo che hai dedicato a questo questionario.
+        </p>
+
+        <p class="final-thesis-text">
+          Le tue risposte mi aiuteranno a portare avanti la mia idea di tesi: capire come lo studio degli ambienti possa andare di pari passo con il lavoro dei professionisti e dei medici, per aiutare sempre più persone a sentirsi a proprio agio e stare bene nello spazio in cui si trovano.
+        </p>
+
+        <p class="final-anon-note">
+          (Tutti i dati raccolti saranno trattati in forma completamente anonima e usati per la mia tesi di laurea)
+        </p>
+
+        <div class="final-mid-heart">
+          <svg width="38" height="35" viewBox="0 0 24 22" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 20.5C12 20.5 2 14.2 2 6.8C2 4.1 4.1 2 6.8 2C8.6 2 10.3 2.9 12 4.6C13.7 2.9 15.4 2 17.2 2C19.9 2 22 4.1 22 6.8C22 14.2 12 20.5 12 20.5Z"
+                  stroke="#73664f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+
+        <div class="final-submit-row">
+          <button type="submit" class="btn-final-primary">Invia le risposte in modo anonimo</button>
+        </div>
+
+        <div class="final-secondary-row">
+          <button type="button" class="btn-final-primary" id="btn-stampa-pdf">Scarica il questionario in PDF</button>
+          <a href="#copertina" class="btn-final-outline">Torna all'inizio</a>
+        </div>
+      </div>
+
+      <div class="final-bottom-meta">
+        <p class="final-disclaimer">
+          Le risposte vengono inviate tramite un servizio esterno di gestione dei moduli. Non viene richiesto il nome né l'indirizzo email di chi compila. Per informazioni sul trattamento dei dati, consulta l'informativa fornita da chi ha organizzato il questionario.
+        </p>
+        <footer class="doc-footer" style="margin-top: 8px; padding-top: 0;">
+          <p class="thanks">Grazie per il tuo tempo!</p>
+        </footer>
+      </div>
+    </div>
+  </section>
+  <!-- NAVIGAZIONE PAGINE -->
+  <nav class="pager-nav" id="pager-nav" aria-label="Navigazione pagine">
+    <button type="button" class="pager-btn pager-prev" id="pager-prev">&larr; Indietro</button>
+    <span class="pager-count" id="pager-count" aria-live="polite"></span>
+    <button type="button" class="pager-btn pager-next" id="pager-next">Avanti &rarr;</button>
+  </nav>
+</form>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+  (function () {
+    try {
+      const printBtn = document.getElementById("btn-stampa-pdf");
+      const form = document.querySelector("form");
+      const boards = [];
+      const pdfLibsReady = !!(window.html2canvas && window.jspdf && window.jspdf.jsPDF);
+
+      function createBoard({ canvas, toolbar, hiddenInput, undoBtn, clearBtn, defaultColor, strokeSize }) {
+        if (!canvas) return null;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+
+        const colorButtons = toolbar ? Array.from(toolbar.querySelectorAll(".color-swatch-btn")) : [];
+        let currentColor = defaultColor || colorButtons[0]?.getAttribute("data-color") || "#000000";
+        let isDrawing = false;
+        let strokes = [];
+        let currentStroke = null;
+
+        function getSize() {
+          const rect = canvas.getBoundingClientRect();
+          const width = rect.width || canvas.parentElement?.clientWidth || 600;
+          const height = rect.height || canvas.parentElement?.clientHeight || 330;
+          return { width, height };
+        }
+
+        function syncInput() {
+          if (!hiddenInput) return;
+          try {
+            hiddenInput.value = strokes.length ? canvas.toDataURL("image/png") : "";
+          } catch (_) {}
+        }
+
+        function redraw() {
+          const { width, height } = getSize();
+          ctx.clearRect(0, 0, width, height);
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+
+          for (const stroke of strokes) {
+            if (!stroke.points.length) continue;
+            ctx.strokeStyle = stroke.color;
+            ctx.lineWidth = stroke.size;
+            ctx.beginPath();
+            ctx.moveTo(stroke.points[0].x, stroke.points[0].y);
+            for (let i = 1; i < stroke.points.length; i++) {
+              ctx.lineTo(stroke.points[i].x, stroke.points[i].y);
+            }
+            ctx.stroke();
+          }
+
+          syncInput();
+        }
+
+        function resize() {
+          const { width, height } = getSize();
+          if (width <= 0 || height <= 0) return;
+          const dpr = window.devicePixelRatio || 1;
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          redraw();
+        }
+
+        function getPos(e) {
+          const rect = canvas.getBoundingClientRect();
+          return {
+            x: e.clientX - rect.left,
+            y: e.clientY - rect.top
+          };
+        }
+
+        canvas.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          try {
+            canvas.setPointerCapture(e.pointerId);
+          } catch (_) {}
+          isDrawing = true;
+          const pt = getPos(e);
+          currentStroke = {
+            color: currentColor,
+            size: strokeSize || 3.5,
+            points: [pt]
+          };
+          strokes.push(currentStroke);
+          redraw();
+        });
+
+        canvas.addEventListener("pointermove", (e) => {
+          if (!isDrawing || !currentStroke) return;
+          e.preventDefault();
+          currentStroke.points.push(getPos(e));
+          redraw();
+        });
+
+        function stopDrawing(e) {
+          if (!isDrawing) return;
+          isDrawing = false;
+          currentStroke = null;
+          if (e) {
+            try {
+              if (canvas.hasPointerCapture(e.pointerId)) {
+                canvas.releasePointerCapture(e.pointerId);
+              }
+            } catch (_) {}
+          }
+          syncInput();
+        }
+
+        canvas.addEventListener("pointerup", stopDrawing);
+        canvas.addEventListener("pointercancel", stopDrawing);
+
+        colorButtons.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            colorButtons.forEach((b) => b.classList.remove("active"));
+            btn.classList.add("active");
+            currentColor = btn.getAttribute("data-color") || currentColor;
+          });
+        });
+
+        if (undoBtn) {
+          undoBtn.addEventListener("click", () => {
+            strokes.pop();
+            redraw();
+          });
+        }
+
+        if (clearBtn) {
+          clearBtn.addEventListener("click", () => {
+            strokes = [];
+            redraw();
+          });
+        }
+
+        const board = {
+          resize,
+          reset: () => {
+            strokes = [];
+            redraw();
+          }
+        };
+
+        const img = canvas.parentElement?.querySelector("img");
+        if (img && !img.complete) {
+          img.addEventListener("load", resize, { once: true });
+        }
+
+        resize();
+        return board;
+      }
+
+      // Lavagne sulle planimetrie delle emozioni (Pagine 6-10)
+      document.querySelectorAll("canvas.map-drawing-canvas").forEach((canvas) => {
+        const box = canvas.closest(".planimetria-draw-box");
+        const toolbar = box?.previousElementSibling?.classList.contains("draw-toolbar")
+                ? box.previousElementSibling
+                : null;
+        const hiddenId = canvas.getAttribute("data-hidden-input");
+        const hiddenInput = hiddenId ? document.getElementById(hiddenId) : null;
+        const undoBtn = toolbar?.querySelector('[data-action="undo"]') || null;
+        const clearBtn = toolbar?.querySelector('[data-action="clear"]') || null;
+
+        const b = createBoard({
+          canvas,
+          toolbar,
+          hiddenInput,
+          undoBtn,
+          clearBtn,
+          defaultColor: "#f5b335",
+          strokeSize: 4
+        });
+        if (b) boards.push(b);
+      });
+
+      // Lavagna "Progetta il tuo spazio ideale" (Pagina 12)
+      const idealCanvas = document.getElementById("spazio-ideale-canvas");
+      if (idealCanvas) {
+        const idealBoard = createBoard({
+          canvas: idealCanvas,
+          toolbar: document.getElementById("toolbar-spazio-ideale"),
+          hiddenInput: document.getElementById("disegno-spazio-ideale-data"),
+          undoBtn: document.getElementById("btn-annulla-disegno"),
+          clearBtn: document.getElementById("btn-cancella-disegno"),
+          defaultColor: "#000000",
+          strokeSize: 3.5
+        });
+        if (idealBoard) boards.push(idealBoard);
+      }
+
+      function resizeAll() {
+        boards.forEach((b) => b.resize());
+      }
+
+      if (form) {
+        form.addEventListener("reset", () => {
+          setTimeout(() => {
+            boards.forEach((b) => b.reset());
+          }, 0);
+        });
+      }
+
+      // ===== Una pagina alla volta =====
+      const pages = Array.from(document.querySelectorAll("section.pdf-page"));
+      const prevBtn = document.getElementById("pager-prev");
+      const nextBtn = document.getElementById("pager-next");
+      const countEl = document.getElementById("pager-count");
+      let current = 0;
+
+      function showPage(i, scroll) {
+        current = Math.max(0, Math.min(pages.length - 1, i));
+        pages.forEach((pg, idx) => pg.classList.toggle("is-current", idx === current));
+        prevBtn.classList.toggle("is-invisible", current === 0);
+        nextBtn.classList.toggle("is-invisible", current === pages.length - 1);
+        countEl.textContent = (current + 1) + " / " + pages.length;
+        if (scroll !== false) window.scrollTo(0, 0);
+        // ridisegna le lavagne ora che la pagina è visibile
+        window.dispatchEvent(new Event("resize"));
+      }
+
+      if (pages.length) {
+        document.documentElement.classList.add("js-pager");
+        prevBtn.addEventListener("click", () => showPage(current - 1));
+        nextBtn.addEventListener("click", () => showPage(current + 1));
+
+        // i link interni (#copertina, ecc.) cambiano pagina
+        document.querySelectorAll('a[href^="#"]').forEach((a) => {
+          const target = document.getElementById(a.getAttribute("href").slice(1));
+          const idx = pages.indexOf(target);
+          if (idx >= 0) {
+            a.addEventListener("click", (e) => {
+              e.preventDefault();
+              showPage(idx);
+            });
+          }
+        });
+
+        window.addEventListener("afterprint", () => showPage(current, false));
+
+        showPage(0, false);
+      }
+
+      window.addEventListener("resize", resizeAll);
+      window.addEventListener("load", resizeAll);
+      window.addEventListener("beforeprint", resizeAll);
+
+      // ============================================================
+      //  PDF identico alla pagina web: 1 sezione .pdf-page = 1 pagina A4
+      // ============================================================
+      // margine sotto il limite di invia-pdf.js (5.5 MB base64)
+      const MAX_PDF_BASE64 = 5 * 1024 * 1024;
+
+      function waitForImages(root) {
+        const imgs = Array.from(root.querySelectorAll("img"));
+        return Promise.all(imgs.map((img) => img.complete
+                ? Promise.resolve()
+                : new Promise((res) => {
+                  img.addEventListener("load", res, { once: true });
+                  img.addEventListener("error", res, { once: true });
+                })));
+      }
+
+      async function capturePage(page, quality) {
+        await waitForImages(page);
+        resizeAll();
+        // lascia settle il layout dopo aver mostrato la pagina
+        await new Promise((r) => setTimeout(r, 80));
+        const canvas = await html2canvas(page, {
+          scale: 2,
+          backgroundColor: "#f6f1e3",
+          useCors: true,
+          logging: false,
+          onclone(doc) {
+            doc.querySelectorAll(".pager-nav").forEach((el) => { el.style.display = "none"; });
+            doc.querySelectorAll(".pdf-page").forEach((el) => { el.style.boxShadow = "none"; });
+          }
+        });
+        return canvas.toDataURL("image/jpeg", quality);
+      }
+
+      async function generateQuestionarioPdf(quality) {
+        const { jsPDF } = window.jspdf;
+        const pdf = new jsPDF({ unit: "pt", format: "a4", orientation: "portrait" });
+        const pw = pdf.internal.pageSize.getWidth();   // 595.28 pt
+        const ph = pdf.internal.pageSize.getHeight();  // 841.89 pt
+        const prevPage = current;
+        for (let i = 0; i < pages.length; i++) {
+          showPage(i, false); // html2canvas non cattura elementi display:none
+          const img = await capturePage(pages[i], quality);
+          if (i > 0) pdf.addPage();
+          pdf.addImage(img, "JPEG", 0, 0, pw, ph);
+        }
+        showPage(prevPage, false);
+        return pdf;
+      }
+
+      // rigenera abbassando la qualità se il base64 supera il limite
+      async function generatePdfBase64() {
+        let quality = 0.92;
+        for (;;) {
+          const pdf = await generateQuestionarioPdf(quality);
+          const base64 = pdf.output("datauristring").split(",")[1];
+          if (base64.length <= MAX_PDF_BASE64 || quality <= 0.6) return base64;
+          quality -= 0.1;
+        }
+      }
+
+      // ===== Tasto "Scarica PDF": stesso identico PDF inviato via email =====
+      if (printBtn) {
+        printBtn.addEventListener("click", async () => {
+          if (!pdfLibsReady) { window.print(); return; }
+          const oldLabel = printBtn.textContent;
+          printBtn.disabled = true;
+          printBtn.textContent = "Creazione del PDF…";
+          try {
+            const pdf = await generateQuestionarioPdf(0.95);
+            pdf.save("questionario.pdf");
+          } catch (err) {
+            console.error("Errore generazione PDF:", err);
+            window.print(); // fallback
+          } finally {
+            printBtn.disabled = false;
+            printBtn.textContent = oldLabel;
+          }
+        });
+      }
+
+      // ===== Invio form: allega il PDF della pagina e lo manda alla function =====
+      if (form && pdfLibsReady) {
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const btn = form.querySelector('button[type="submit"]');
+          const oldLabel = btn ? btn.textContent : "";
+          if (btn) { btn.disabled = true; btn.textContent = "Invio in corso…"; }
+          try {
+            const pdfInput = document.getElementById("pdf-base64");
+            if (pdfInput) pdfInput.value = await generatePdfBase64();
+            // i disegni sono già dentro il PDF: i dataURL dei canvas non servono più
+            form.querySelectorAll("canvas[data-hidden-input]").forEach((c) => {
+              const el = document.getElementById(c.getAttribute("data-hidden-input"));
+              if (el) el.value = "";
+            });
+            const res = await fetch(form.action, {
+              method: "POST",
+              headers: { "Accept": "application/json" },
+              body: new URLSearchParams(new FormData(form))
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) throw new Error(data.message || ("Errore " + res.status));
+            const center = document.querySelector("#chiusura-finale .final-center");
+            if (center) {
+              center.innerHTML =
+                      '<h2 class="final-script-title">Grazie di cuore</h2>' +
+                      '<p class="final-lead-italic">Le tue risposte sono state inviate correttamente in formato PDF.</p>';
+            }
+            showPage(pages.length - 1, true);
+          } catch (err) {
+            alert("Errore durante l'invio: " + (err && err.message ? err.message : err));
+          } finally {
+            if (btn) { btn.disabled = false; btn.textContent = oldLabel; }
+          }
+        });
+      }
+    } catch (err) {
+      console.error("Errore inizializzazione lavagne:", err);
+    }
+  })();</script>
+</body>
+</html>
