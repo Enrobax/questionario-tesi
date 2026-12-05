@@ -825,7 +825,11 @@
     }
 
     @media (max-width: 640px) {
-      .pager-nav { padding: 12px 16px; }
+      /* Spazio extra in basso per non sovrapporsi al badge "Powered by Netlify"
+         che su smartphone è fissato nell'angolo in basso a destra */
+      .pager-nav {
+        padding: 12px 16px calc(68px + env(safe-area-inset-bottom, 0px));
+      }
       .pager-btn { padding: 11px 18px; font-size: 15px; }
     }
 
@@ -1589,7 +1593,7 @@
   </nav>
 </form>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@1.6.7/dist/html2canvas-pro.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
   (function () {
@@ -1860,7 +1864,7 @@
         const canvas = await html2canvas(page, {
           scale: 2,
           backgroundColor: "#f6f1e3",
-          useCors: true,
+          useCORS: true,
           logging: false,
           onclone(doc) {
             doc.querySelectorAll(".pager-nav").forEach((el) => { el.style.display = "none"; });
@@ -1926,7 +1930,17 @@
           if (btn) { btn.disabled = true; btn.textContent = "Invio in corso…"; }
           try {
             const pdfInput = document.getElementById("pdf-base64");
-            if (pdfInput) pdfInput.value = await generatePdfBase64();
+            if (pdfInput) {
+              try {
+                pdfInput.value = await generatePdfBase64();
+              } catch (pdfErr) {
+                // Se il browser non riesce a creare il PDF della pagina, l'invio continua:
+                // la function allega un PDF di riserva con le risposte in forma di testo.
+                console.warn("PDF della pagina non generato, uso il PDF di riserva:", pdfErr);
+                pdfInput.value = "";
+                showPage(pages.length - 1, false);
+              }
+            }
             // i disegni sono già dentro il PDF: i dataURL dei canvas non servono più
             form.querySelectorAll("canvas[data-hidden-input]").forEach((c) => {
               const el = document.getElementById(c.getAttribute("data-hidden-input"));
