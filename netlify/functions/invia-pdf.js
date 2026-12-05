@@ -1,8 +1,8 @@
 // ============================================================
 //  CONFIGURAZIONE  (modifica solo questo blocco)
 // ============================================================
-// const DESTINATARIO = "reby.mancosu@hotmail.com"; <<------------
-const DESTINATARIO = "enricobasciu90@gmail.com";
+const DESTINATARIO = "reby.mancosu@hotmail.com";
+//const DESTINATARIO = "enricobasciu90@gmail.com";
 const OGGETTO_MAIL = "Nuova risposta anonima al questionario (PDF allegato)";
 const TESTO_MAIL = "In allegato trovi il PDF con la pagina del questionario compilata.";
 const NOME_ALLEGATO = "risposte-questionario.pdf";
