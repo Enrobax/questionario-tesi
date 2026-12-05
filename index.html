@@ -1862,12 +1862,38 @@
                 })));
       }
 
+      // Alcuni WebView (es. il browser interno di Instagram) restituiscono stringhe vuote per
+      // certe proprietà CSS. html2canvas-pro le legge come "valore mancante" e si ferma con
+      // "Error parsing CSS component value, unexpected EOF". Qui le trasformiamo in "non
+      // impostato", così html2canvas usa il valore predefinito della proprietà.
+      async function withSafeComputedStyle(task) {
+        const original = window.getComputedStyle;
+        const emptied = new Set();
+        window.getComputedStyle = function () {
+          const style = original.apply(window, arguments);
+          return new Proxy(style, {
+            get(target, prop) {
+              const value = target[prop];
+              if (typeof value === "function") return value.bind(target);
+              if (value === "") { emptied.add(String(prop)); return undefined; }
+              return value;
+            }
+          });
+        };
+        try {
+          return await task();
+        } finally {
+          window.getComputedStyle = original;
+          if (emptied.size) console.warn("Proprietà CSS vuote in questo browser:", Array.from(emptied));
+        }
+      }
+
       async function capturePage(page, scale) {
         await waitForImages(page);
         resizeAll();
         // lascia assestare il layout dopo aver mostrato la pagina
         await new Promise((r) => setTimeout(r, 80));
-        return html2canvas(page, {
+        return withSafeComputedStyle(() => html2canvas(page, {
           scale,
           backgroundColor: "#f6f1e3",
           useCORS: true,
@@ -1875,10 +1901,12 @@
           // la pagina viene impaginata come su desktop anche se lo schermo è stretto
           windowWidth: RENDER_WINDOW_W,
           onclone(doc) {
-            doc.querySelectorAll(".pager-nav").forEach((el) => { el.style.display = "none"; });
+            // come nella stampa: niente navigazione e niente pulsanti di invio nel PDF
+            doc.querySelectorAll(".pager-nav, .final-submit-row, .final-secondary-row")
+                    .forEach((el) => { el.style.display = "none"; });
             doc.querySelectorAll(".pdf-page").forEach((el) => { el.style.boxShadow = "none"; });
           }
-        });
+        }));
       }
 
       // Ogni pagina viene catturata, convertita in JPEG e subito liberata dalla memoria
